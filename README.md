@@ -91,8 +91,22 @@ How it is wired:
 
 
 Run `make` on its own to list every target. On a Mac, double-click `run_everything.command` to build, start
-and run everything; on Windows, `run_pipeline.bat`. No Docker? Open `notebooks/LogAnalytics_Colab.ipynb` in
-Google Colab and use Runtime → Run all.
+and run everything; on Windows, `run_pipeline.bat` (see below). No Docker? Open
+`notebooks/LogAnalytics_Colab.ipynb` in Google Colab and use Runtime → Run all.
+
+### On Windows
+
+Needs only Docker Desktop (no `make`, no `curl`). Extract the project, then double-click `run_pipeline.bat`;
+it runs `run_pipeline.ps1`, which does the same steps as the Makefile targets, in the same order:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File run_pipeline.ps1            # everything: cluster + pipeline + ML + app
+powershell -ExecutionPolicy Bypass -File run_pipeline.ps1 skeleton   # cluster + pipeline only (~10 min)
+powershell -ExecutionPolicy Bypass -File run_pipeline.ps1 ml         # ML stage only (cluster must be up)
+```
+
+The run ends by saving the attack model for the app (`ml-model`) and restarting LogLens, so
+http://localhost:3080 is ready when it prints `== DONE`. Progress is logged to `output\run_pipeline.log`.
 
 ## Results
 

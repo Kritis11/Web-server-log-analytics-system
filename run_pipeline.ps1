@@ -92,6 +92,7 @@ if ($Stage -ne "skeleton") {
     Step "ml-prep: clean, bias fix, de-duplicate, split";          Exec @("spark-submit", "/workspace/jobs/ml_preprocess.py")
     Step "ml-tune: settings on a validation split (~15 min)";     Exec @("spark-submit", "/workspace/jobs/ml_tune.py")
     Step "ml-train: FM + 7 models, NASA scoring (~30-40 min)";    Exec @("spark-submit", "/workspace/jobs/ml_train.py")
+    Step "ml-model: save the Factorization Machine for the app";  Exec @("spark-submit", "/workspace/jobs/ml_save_model.py")
     Step "ml-cross: train on one dataset, test on the other";     Exec @("spark-submit", "/workspace/jobs/ml_crossdataset.py")
     Step "ml-robust: 5 random splits, McNemar (~25 min)";         Exec @("spark-submit", "/workspace/jobs/ml_robustness.py")
     Step "ml-audit: categorise the NASA flags"
@@ -102,6 +103,9 @@ Step "bi: ML tables -> Spark Thrift Server -> Superset dashboards"
 Exec @("spark-submit", "/workspace/jobs/publish_ml_tables.py")
 Exec @("beeline", "-u", "jdbc:hive2://thrift:10000", "--force=true", "--silent=true", "--hivevar", "BASE=hdfs://namenode:8020/data/weblogs", "-f", "/workspace/sql/bi_tables.sql")
 Run @("docker", "compose", "exec", "-T", "superset", "python", "/app/loganalytics/build_dashboards.py", "http://localhost:8088", "admin", "admin", "hive://thrift:10000/weblogs")
-Write-Host "`n== DONE  Dashboards http://localhost:8088 (admin / admin)   HDFS http://localhost:9870   Spark http://localhost:8080" -ForegroundColor Green
+Step "app: (re)start LogLens, the application"
+Run @("docker", "compose", "up", "-d", "app")
+Run @("docker", "compose", "restart", "app")
+Write-Host "`n== DONE  LogLens http://localhost:3080   Dashboards http://localhost:8088 (admin / admin)   HDFS http://localhost:9870   Spark http://localhost:8080" -ForegroundColor Green
 Add-Content $Log "DONE $(Get-Date -Format s)"
 Stop-Transcript | Out-Null
